@@ -358,6 +358,12 @@ class RTMediaTemplate {
 		$nonce = sanitize_text_field( filter_input( INPUT_POST, 'rtmedia_media_nonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
 
 		if ( wp_verify_nonce( $nonce, 'rtmedia_' . $rtmedia_query->action_query->id ) ) {
+			$media_model = new RTMediaModel();
+			$media_row   = $media_model->get( array( 'id' => $rtmedia_query->action_query->id ) );
+
+			if ( empty( $media_row ) || ! rtmedia_current_user_can_manage_media( $media_row[0] ) ) {
+				return;
+			}
 
 			/**
 			 * Need this file in order to use `wp_generate_attachment_metadata` function
@@ -717,6 +723,11 @@ class RTMediaTemplate {
 			$media       = new RTMediaMedia();
 			$media_model = new RTMediaModel();
 			$media_obj   = $media_model->get( array( 'id' => $rtmedia_query->media[0]->id ) );
+
+			if ( empty( $media_obj ) || ! rtmedia_current_user_can_manage_media( $media_obj[0] ) ) {
+				wp_die( esc_html__( 'You do not have permission to delete this media.', 'buddypress-media' ), '', array( 'response' => 403 ) );
+			}
+
 			$media->delete( $rtmedia_query->media[0]->id );
 			$post    = get_post( $rtmedia_query->media[0] );
 			$context = '';
