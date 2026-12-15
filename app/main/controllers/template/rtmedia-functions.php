@@ -1073,15 +1073,13 @@ function rtmedia_current_user_can_manage_media( $media ) {
 }
 
 /**
- * Whether the current user may manage (edit/delete) an album row.
+ * Load an album row from a single integer album id.
  *
- * Owner, rtMedia admin, or the group's admin/mod for the album's own group.
+ * @param mixed $album_id Album id from the query or request.
  *
- * @param int $album_id Album's rtMedia id.
- *
- * @return bool
+ * @return object|false Album row, or false when the id is not a single positive integer or no row matches.
  */
-function rtmedia_current_user_can_manage_album( $album_id ) {
+function rtmedia_get_album_row( $album_id ) {
 	// Must be a single integer id: an id list (multi-album galleries) or any other type is refused.
 	$album_id = filter_var( $album_id, FILTER_VALIDATE_INT );
 
@@ -1096,7 +1094,26 @@ function rtmedia_current_user_can_manage_album( $album_id ) {
 		return false;
 	}
 
-	return rtmedia_current_user_can_manage_media( $album[0] );
+	return $album[0];
+}
+
+/**
+ * Whether the current user may manage (edit/delete) an album row.
+ *
+ * Owner, rtMedia admin, or the group's admin/mod for the album's own group.
+ *
+ * @param int $album_id Album's rtMedia id.
+ *
+ * @return bool
+ */
+function rtmedia_current_user_can_manage_album( $album_id ) {
+	$album = rtmedia_get_album_row( $album_id );
+
+	if ( false === $album ) {
+		return false;
+	}
+
+	return rtmedia_current_user_can_manage_media( $album );
 }
 
 /**
@@ -2776,9 +2793,9 @@ function rtmedia_is_album_editable() {
 		return false;
 	}
 
-	$album_id = filter_var( $rtmedia_query->media_query['album_id'], FILTER_VALIDATE_INT );
+	$album = rtmedia_get_album_row( $rtmedia_query->media_query['album_id'] );
 
-	if ( false === $album_id ) {
+	if ( false === $album || ! isset( $album->media_author ) ) {
 		return false;
 	}
 
@@ -2788,14 +2805,7 @@ function rtmedia_is_album_editable() {
 		return false;
 	}
 
-	$model = new RTMediaModel();
-	$album = $model->get( array( 'id' => $album_id ), false, false );
-
-	if ( empty( $album ) || ! isset( $album[0]->media_author ) ) {
-		return false;
-	}
-
-	return intval( $album[0]->media_author ) === $user_id;
+	return intval( $album->media_author ) === $user_id;
 }
 
 /**
