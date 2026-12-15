@@ -748,7 +748,7 @@ function rtmedia_image( $size = 'rt_media_thumbnail', $id = false, $echo = true,
 	$src = rtmedia_append_timestamp_in_url( $src );
 
 	if ( true === $echo ) {
-		echo wp_kses( set_url_scheme( $src ), RTMedia::expanded_allowed_tags() );
+		echo esc_url( set_url_scheme( $src ) );
 	} else {
 		return $src;
 	}
@@ -1070,6 +1070,50 @@ function rtmedia_current_user_can_manage_media( $media ) {
 	}
 
 	return (bool) apply_filters( 'rtmedia_current_user_can_manage_media', false, $media, $current_user_id );
+}
+
+/**
+ * Load an album row from a single integer album id.
+ *
+ * @param mixed $album_id Album id from the query or request.
+ *
+ * @return object|false Album row, or false when the id is not a single positive integer or no row matches.
+ */
+function rtmedia_get_album_row( $album_id ) {
+	// Must be a single integer id: an id list (multi-album galleries) or any other type is refused.
+	$album_id = filter_var( $album_id, FILTER_VALIDATE_INT );
+
+	if ( false === $album_id || 0 >= $album_id ) {
+		return false;
+	}
+
+	$model = new RTMediaModel();
+	$album = $model->get( array( 'id' => $album_id ), false, false );
+
+	if ( empty( $album ) ) {
+		return false;
+	}
+
+	return $album[0];
+}
+
+/**
+ * Whether the current user may manage (edit/delete) an album row.
+ *
+ * Owner, rtMedia admin, or the group's admin/mod for the album's own group.
+ *
+ * @param int $album_id Album's rtMedia id.
+ *
+ * @return bool
+ */
+function rtmedia_current_user_can_manage_album( $album_id ) {
+	$album = rtmedia_get_album_row( $album_id );
+
+	if ( false === $album ) {
+		return false;
+	}
+
+	return rtmedia_current_user_can_manage_media( $album );
 }
 
 /**
@@ -2745,19 +2789,23 @@ function rtmedia_is_album_editable() {
 
 	global $rtmedia_query;
 
-	if ( isset( $rtmedia_query->query['context'] ) && 'profile' === $rtmedia_query->query['context'] ) {
-		if ( isset( $rtmedia_query->media_query['media_author'] ) && get_current_user_id() === intval( $rtmedia_query->media_query['media_author'] ) ) {
-			return true;
-		}
+	if ( ! isset( $rtmedia_query->media_query['album_id'] ) ) {
+		return false;
 	}
 
-	if ( isset( $rtmedia_query->query['context'] ) && 'group' === $rtmedia_query->query['context'] ) {
-		if ( isset( $rtmedia_query->album[0]->media_author ) && get_current_user_id() === intval( $rtmedia_query->album[0]->media_author ) ) {
-			return true;
-		}
+	$album = rtmedia_get_album_row( $rtmedia_query->media_query['album_id'] );
+
+	if ( false === $album || ! isset( $album->media_author ) ) {
+		return false;
 	}
 
-	return false;
+	$user_id = get_current_user_id();
+
+	if ( ! $user_id ) {
+		return false;
+	}
+
+	return intval( $album->media_author ) === $user_id;
 }
 
 /**

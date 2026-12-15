@@ -147,6 +147,18 @@ https://www.youtube.com/watch?v=dJrykKQGDcs
 
 ## Changelog ##
 
+### 4.7.20
+
+* FIXED
+  * Enforced album and media ownership checks on edit and delete requests.
+  * Validated the upload author and group context_id on media uploads.
+
+* NOTE
+  * `rtmedia_current_user_can_manage_media` now decides edit and delete permission. Sites that grant edit or delete rights to a custom role should hook that filter instead of `rtmedia_media_edit_priv` / `rtmedia_media_delete_priv`.
+
+* CREDITS
+  * Thanks to Faizan Khan (GitHub: realf4izan) for reporting the album and media ownership security issue.
+
 ### 4.7.19
 
 * FIXED
