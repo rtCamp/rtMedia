@@ -5,7 +5,7 @@ License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Requires at least: 4.9.6
 Tested up to: 7.0
-Stable tag: 4.7.19
+Stable tag: 4.7.20
 
 Add albums, photo, audio/video upload, privacy, sharing, front-end uploads & more. All this works on mobile/tablets devices.
 
@@ -127,6 +127,18 @@ http://www.youtube.com/watch?v=dJrykKQGDcs
 
 
 == Changelog ==
+
+= 4.7.20 [December 15, 2026] =
+
+* FIXED
+  * Enforced album and media ownership checks on edit and delete requests.
+  * Validated the upload author and group context_id on media uploads.
+
+* NOTE
+  * `rtmedia_current_user_can_manage_media` now decides edit and delete permission. Sites that grant edit or delete rights to a custom role should hook that filter instead of `rtmedia_media_edit_priv` / `rtmedia_media_delete_priv`.
+
+* CREDITS
+  * Thanks to Faizan Khan (GitHub: realf4izan) for reporting the album and media ownership security issue.
 
 = 4.7.19 [November 19, 2026] =
 
@@ -1063,6 +1075,9 @@ http://www.youtube.com/watch?v=dJrykKQGDcs
 [See changelog for all versions](https://raw.githubusercontent.com/rtCamp/rtMedia/master/changelog.txt)
 
 == Upgrade Notice ==
+
+= 4.7.20 =
+This release includes security improvements to media ownership checks and upload handling. We recommend upgrading.
 
 = 4.7.19 =
 This release includes security improvements to rtMedia's gallery item rendering. We recommend upgrading.
