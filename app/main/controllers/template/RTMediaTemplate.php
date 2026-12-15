@@ -358,6 +358,12 @@ class RTMediaTemplate {
 		$nonce = sanitize_text_field( filter_input( INPUT_POST, 'rtmedia_media_nonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
 
 		if ( wp_verify_nonce( $nonce, 'rtmedia_' . $rtmedia_query->action_query->id ) ) {
+			$media_model = new RTMediaModel();
+			$media_row   = $media_model->get( array( 'id' => $rtmedia_query->action_query->id ) );
+
+			if ( empty( $media_row ) || ! rtmedia_current_user_can_manage_media( $media_row[0] ) ) {
+				wp_die( esc_html__( 'You do not have permission to edit this media.', 'buddypress-media' ), '', array( 'response' => 403 ) );
+			}
 
 			/**
 			 * Need this file in order to use `wp_generate_attachment_metadata` function
@@ -543,6 +549,10 @@ class RTMediaTemplate {
 		$nonce = wp_unslash( filter_input( INPUT_POST, 'rtmedia_media_nonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
 
 		if ( wp_verify_nonce( $nonce, 'rtmedia_' . $rtmedia_query->media_query['album_id'] ) ) {
+			if ( ! rtmedia_current_user_can_manage_album( $rtmedia_query->media_query['album_id'] ) ) {
+				wp_die( esc_html__( 'You do not have permission to edit this album.', 'buddypress-media' ), '', array( 'response' => 403 ) );
+			}
+
 			$media = new RTMediaMedia();
 			$model = new RTMediaModel();
 
@@ -713,6 +723,11 @@ class RTMediaTemplate {
 			$media       = new RTMediaMedia();
 			$media_model = new RTMediaModel();
 			$media_obj   = $media_model->get( array( 'id' => $rtmedia_query->media[0]->id ) );
+
+			if ( empty( $media_obj ) || ! rtmedia_current_user_can_manage_media( $media_obj[0] ) ) {
+				wp_die( esc_html__( 'You do not have permission to delete this media.', 'buddypress-media' ), '', array( 'response' => 403 ) );
+			}
+
 			$media->delete( $rtmedia_query->media[0]->id );
 			$post    = get_post( $rtmedia_query->media[0] );
 			$context = '';
@@ -765,15 +780,19 @@ class RTMediaTemplate {
 		$nonce = wp_unslash( filter_input( INPUT_POST, 'rtmedia_delete_album_nonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) );
 
 		if ( wp_verify_nonce( $nonce, 'rtmedia_delete_album_' . $rtmedia_query->media_query['album_id'] ) ) {
-			$media          = new RTMediaMedia();
-			$model          = new RTMediaModel();
-			$album_contents = $model->get( array( 'album_id' => $rtmedia_query->media_query['album_id'] ), false, false );
+			if ( rtmedia_current_user_can_manage_album( $rtmedia_query->media_query['album_id'] ) ) {
+				$media          = new RTMediaMedia();
+				$model          = new RTMediaModel();
+				$album_contents = $model->get( array( 'album_id' => $rtmedia_query->media_query['album_id'] ), false, false );
 
-			foreach ( $album_contents as $album_media ) {
-				$media->delete( $album_media->id );
+				foreach ( $album_contents as $album_media ) {
+					$media->delete( $album_media->id );
+				}
+
+				$media->delete( $rtmedia_query->media_query['album_id'] );
+			} else {
+				wp_die( esc_html__( 'You do not have permission to delete this album.', 'buddypress-media' ), '', array( 'response' => 403 ) );
 			}
-
-			$media->delete( $rtmedia_query->media_query['album_id'] );
 		}
 
 		if ( isset( $rtmedia_query->media_query['context'] ) && 'group' === $rtmedia_query->media_query['context'] ) {
@@ -1243,9 +1262,7 @@ class RTMediaTemplate {
 
 				if ( is_rtmedia_album() && isset( $rtmedia_query->media_query ) && 'edit' === $rtmedia_query->action_query->action
 				) {
-					if ( rtmedia_is_album_editable() || is_rt_admin()
-					|| rtm_is_bp_group_admin()
-					|| rtm_is_bp_group_mod() ) {
+					if ( isset( $rtmedia_query->media_query['album_id'] ) && rtmedia_current_user_can_manage_album( $rtmedia_query->media_query['album_id'] ) ) {
 						$template = 'album-single-edit';
 					}
 				}

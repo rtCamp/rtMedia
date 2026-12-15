@@ -88,9 +88,7 @@ function rtmedia_album_edit( $options ) {
 
 	if ( isset( $rtmedia_query->media_query ) && isset( $rtmedia_query->media_query['album_id'] ) && ! in_array( intval( $rtmedia_query->media_query['album_id'] ), array_map( 'intval', rtmedia_get_site_option( 'rtmedia-global-albums' ) ), true ) ) {
 
-		if ( rtmedia_is_album_editable() || is_rt_admin()
-		|| rtm_is_bp_group_admin()
-		|| rtm_is_bp_group_mod() ) {
+		if ( rtmedia_current_user_can_manage_album( $rtmedia_query->media_query['album_id'] ) ) {
 
 			$options[] = sprintf(
 				'<a href="edit/" class="rtmedia-edit" title="%1$s" ><i class="dashicons dashicons-edit"></i>%2$s</a>',
