@@ -217,6 +217,10 @@ class RTMediaUploadModel {
 			$this->upload['context']    = 'profile';
 			$this->upload['context_id'] = $user;
 		} elseif ( 'group' === $this->upload['context'] ) {
+			// Sanitise the group id to a non-negative integer before it is checked
+			// and used to build the upload directory.
+			$this->upload['context_id'] = absint( $this->upload['context_id'] );
+
 			// Only users who may post in the target group may upload into it.
 			if ( ! $this->can_user_upload_in_target_group( $user, intval( $this->upload['context_id'] ) ) ) {
 				$this->fallback_to_profile_context( $user );
