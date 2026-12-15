@@ -748,7 +748,7 @@ function rtmedia_image( $size = 'rt_media_thumbnail', $id = false, $echo = true,
 	$src = rtmedia_append_timestamp_in_url( $src );
 
 	if ( true === $echo ) {
-		echo wp_kses( set_url_scheme( $src ), RTMedia::expanded_allowed_tags() );
+		echo esc_url( set_url_scheme( $src ) );
 	} else {
 		return $src;
 	}

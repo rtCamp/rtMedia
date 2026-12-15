@@ -73,13 +73,9 @@ class RTMediaUploadModel {
 	 */
 	public function sanitize_object() {
 
-		// Never trust a client-supplied author: force the acting user. On the token API
-		// (no WP session) keep the author the API layer has already set.
-		if ( is_user_logged_in() ) {
-			$this->upload['media_author'] = get_current_user_id();
-		} elseif ( ! $this->has_author() ) {
-			$this->set_author();
-		}
+		// The author is the acting user: the session user, or the user the token API
+		// authenticated through this filter. A posted media_author is ignored.
+		$this->upload['media_author'] = intval( apply_filters( 'rtmedia_current_user', get_current_user_id() ) );
 
 		if ( ! $this->has_context() ) {
 			// Set context_id to Logged in user id if context is profile and context_id is not provided.
@@ -221,6 +217,10 @@ class RTMediaUploadModel {
 			$this->upload['context']    = 'profile';
 			$this->upload['context_id'] = $user;
 		} elseif ( 'group' === $this->upload['context'] ) {
+			// Sanitise the group id to a non-negative integer before it is checked
+			// and used to build the upload directory.
+			$this->upload['context_id'] = absint( $this->upload['context_id'] );
+
 			// Only users who may post in the target group may upload into it.
 			if ( ! $this->can_user_upload_in_target_group( $user, intval( $this->upload['context_id'] ) ) ) {
 				$this->fallback_to_profile_context( $user );
