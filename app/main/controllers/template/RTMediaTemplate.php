@@ -362,7 +362,7 @@ class RTMediaTemplate {
 			$media_row   = $media_model->get( array( 'id' => $rtmedia_query->action_query->id ) );
 
 			if ( empty( $media_row ) || ! rtmedia_current_user_can_manage_media( $media_row[0] ) ) {
-				return;
+				wp_die( esc_html__( 'You do not have permission to edit this media.', 'buddypress-media' ), '', array( 'response' => 403 ) );
 			}
 
 			/**
@@ -550,7 +550,7 @@ class RTMediaTemplate {
 
 		if ( wp_verify_nonce( $nonce, 'rtmedia_' . $rtmedia_query->media_query['album_id'] ) ) {
 			if ( ! rtmedia_current_user_can_manage_album( $rtmedia_query->media_query['album_id'] ) ) {
-				return;
+				wp_die( esc_html__( 'You do not have permission to edit this album.', 'buddypress-media' ), '', array( 'response' => 403 ) );
 			}
 
 			$media = new RTMediaMedia();
